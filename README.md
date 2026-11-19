@@ -65,11 +65,15 @@ scp -r training/data/live <usuario>@<ip-da-jetson>:helio/
 
 # na Jetson
 sudo apt install -y python3-pip
-pip3 install numpy
+pip3 install -U pip        # o pip 9 do 18.04 não instala wheels aarch64 recentes
 # onnxruntime-gpu: baixe a wheel para JetPack 4.6 / Python 3.6 em
 # https://elinux.org/Jetson_Zoo#ONNX_Runtime e instale com pip3 install <arquivo>.whl
+# (ela traz o numpy compatível; não instale numpy separado)
 cd helio && python3 bench_jetson.py --model eye_state.onnx --data live
 ```
+
+Se `import numpy` der `Illegal instruction (core dumped)` (problema conhecido do numpy 1.19.5
+na Jetson), rode antes `export OPENBLAS_CORETYPE=ARMV8`.
 
 | Máquina                | Backend | Recortes | Acurácia | Latência (média / p95) | Quadros/s |
 | ---------------------- | ------- | -------- | -------- | ---------------------- | --------- |

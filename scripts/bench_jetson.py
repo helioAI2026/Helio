@@ -85,7 +85,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, object]:
     ap = argparse.ArgumentParser(description="Benchmark do eye_state.onnx (Mac / Jetson Nano)")
     ap.add_argument("--model", default="model/eye_state.onnx")
     ap.add_argument("--data", default="training/data/live")
-    ap.add_argument("--cpu", action="store_true", help="força CPU mesmo com CUDA disponível")
+    ap.add_argument("--cpu", action="store_true", help="forca CPU mesmo com CUDA disponivel")
     ap.add_argument("--runs", type=int, default=500)
     a = ap.parse_args(argv)
 
@@ -98,8 +98,9 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, object]:
 
     print("Backend:   {}".format(report["backend"]))
     print("Recortes:  {}".format(len(y)))
-    print("Acurácia:  {:.1f}%".format(acc * 100))
-    print("Latência:  {:.2f} ms/quadro (p95 {:.2f} ms) → {:.0f} quadros/s   [lote de 2 olhos]".format(
+    # saída só em ASCII: o Python 3.6 da Jetson via ssh costuma ter stdout ASCII (locale C)
+    print("Acuracia:  {:.1f}%".format(acc * 100))
+    print("Latencia:  {:.2f} ms/quadro (p95 {:.2f} ms) -> {:.0f} quadros/s   [lote de 2 olhos]".format(
         lat["mean_ms"], lat["p95_ms"], lat["per_s"]))
     sys.stdout.flush()
     return report

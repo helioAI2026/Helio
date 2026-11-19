@@ -86,5 +86,16 @@ def test_main_prints_report(data, capsys):
     assert r["backend"] == "CPUExecutionProvider" and r["n"] == 3
     assert set(r) == {"backend", "n", "accuracy", "mean_ms", "p95_ms", "per_s"}
     out = capsys.readouterr().out
-    for word in ("Backend", "Acurácia", "Latência", "quadros/s"):
+    for word in ("Backend", "Acuracia", "Latencia", "quadros/s"):
         assert word in out
+
+
+@needs_model
+def test_cli_survives_ascii_stdout(data):
+    # Python 3.6 no Ubuntu 18.04 via ssh costuma ter stdout ASCII (locale C)
+    import subprocess
+    import sys
+    env = dict(os.environ, PYTHONIOENCODING="ascii")
+    for args in (["--model", MODEL, "--data", str(data), "--cpu", "--runs", "5"], ["--help"]):
+        r = subprocess.run([sys.executable, "scripts/bench_jetson.py"] + args, env=env, capture_output=True)
+        assert r.returncode == 0, r.stderr.decode()
