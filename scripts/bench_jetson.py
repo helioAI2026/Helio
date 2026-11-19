@@ -79,3 +79,31 @@ def measure_latency(session: ort.InferenceSession, x: np.ndarray, batch: int = 2
             times.append(dt)
     mean_ms = float(np.mean(times))
     return {"mean_ms": mean_ms, "p95_ms": float(np.percentile(times, 95)), "per_s": 1000.0 / mean_ms}
+
+
+def main(argv: Optional[List[str]] = None) -> Dict[str, object]:
+    ap = argparse.ArgumentParser(description="Benchmark do eye_state.onnx (Mac / Jetson Nano)")
+    ap.add_argument("--model", default="model/eye_state.onnx")
+    ap.add_argument("--data", default="training/data/live")
+    ap.add_argument("--cpu", action="store_true", help="força CPU mesmo com CUDA disponível")
+    ap.add_argument("--runs", type=int, default=500)
+    a = ap.parse_args(argv)
+
+    session = make_session(a.model, force_cpu=a.cpu)
+    x, y = load_samples(a.data)
+    acc = accuracy(predict(session, x), y)
+    lat = measure_latency(session, x, runs=a.runs)
+    report = {"backend": session.get_providers()[0], "n": len(y), "accuracy": acc}  # type: Dict[str, object]
+    report.update(lat)
+
+    print("Backend:   {}".format(report["backend"]))
+    print("Recortes:  {}".format(len(y)))
+    print("Acurácia:  {:.1f}%".format(acc * 100))
+    print("Latência:  {:.2f} ms/quadro (p95 {:.2f} ms) → {:.0f} quadros/s   [lote de 2 olhos]".format(
+        lat["mean_ms"], lat["p95_ms"], lat["per_s"]))
+    sys.stdout.flush()
+    return report
+
+
+if __name__ == "__main__":
+    main()

@@ -45,6 +45,40 @@ uv run python -m eyestate.evaluate --onnx ../model/eye_state.onnx --checkpoint c
 Metas: ≥ 95% de acurácia nas pessoas de teste do MRL, ≥ 90% no clipe da webcam, modelo < 1 MB,
 ONNX opset 13 (convertível para TensorRT no Jetson Nano).
 
+## Benchmark na Jetson Nano (`scripts/bench_jetson.py`)
+
+Script independente (só `numpy`, `opencv`, `onnxruntime`; compatível com Python 3.6) que roda o
+`eye_state.onnx` nos recortes de `training/data/live` e mede acurácia e latência por quadro
+(lote de 2 olhos). Usa CUDA se estiver disponível; `--cpu` força a CPU.
+
+```bash
+uv run python scripts/bench_jetson.py --cpu      # no Mac
+```
+
+Na Jetson (JetPack 4.6.x, Ubuntu 18.04, Python 3.6 — OpenCV já vem no JetPack):
+
+```bash
+# no Mac: copiar script, modelo e recortes
+ssh <usuario>@<ip-da-jetson> mkdir -p helio
+scp scripts/bench_jetson.py model/eye_state.onnx <usuario>@<ip-da-jetson>:helio/
+scp -r training/data/live <usuario>@<ip-da-jetson>:helio/
+
+# na Jetson
+sudo apt install -y python3-pip
+pip3 install numpy
+# onnxruntime-gpu: baixe a wheel para JetPack 4.6 / Python 3.6 em
+# https://elinux.org/Jetson_Zoo#ONNX_Runtime e instale com pip3 install <arquivo>.whl
+cd helio && python3 bench_jetson.py --model eye_state.onnx --data live
+```
+
+| Máquina                | Backend | Recortes | Acurácia | Latência (média / p95) | Quadros/s |
+| ---------------------- | ------- | -------- | -------- | ---------------------- | --------- |
+| MacBook (M4)           | CPU     | 1.312    | 93,1%    | 0,44 ms / 0,71 ms      | ~2.250    |
+| Jetson Nano            | _a preencher_ |    |          |                        |           |
+
+A acurácia aqui (93,1%) é maior que os 92,2% do Status porque o clipe ganhou recortes de olho
+aberto depois daquela medição (1.140 → 1.312); o avaliador do `training/` dá o mesmo 93,1%.
+
 ## Status (2026-11-12)
 
 Pipeline construído e testado (`uv run pytest` no edge e em `training/`). Todas as metas foram atingidas:

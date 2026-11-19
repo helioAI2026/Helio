@@ -78,3 +78,13 @@ def test_measure_latency_keys():
     assert set(r) == {"mean_ms", "p95_ms", "per_s"}
     assert r["mean_ms"] > 0 and r["p95_ms"] >= r["mean_ms"] * 0.5
     assert r["per_s"] == pytest.approx(1000.0 / r["mean_ms"])
+
+
+@needs_model
+def test_main_prints_report(data, capsys):
+    r = b.main(["--model", MODEL, "--data", str(data), "--cpu", "--runs", "10"])
+    assert r["backend"] == "CPUExecutionProvider" and r["n"] == 3
+    assert set(r) == {"backend", "n", "accuracy", "mean_ms", "p95_ms", "per_s"}
+    out = capsys.readouterr().out
+    for word in ("Backend", "Acurácia", "Latência", "quadros/s"):
+        assert word in out
