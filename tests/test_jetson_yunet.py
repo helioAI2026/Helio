@@ -80,7 +80,10 @@ def test_decode_returns_empty_list_on_blank_image():
 @needs_samples
 @pytest.mark.parametrize("path", SAMPLES)
 def test_decode_matches_opencv_facedetectoryn(path):
+    # Same pixels on both sides: at 640 px wide our fixed 640x640 input and OpenCV's input match.
+    # On the full-size photo OpenCV runs YuNet at full resolution, so landmarks differ by a few px.
     bgr = cv2.imread(path)
+    bgr = cv2.resize(bgr, (640, int(round(bgr.shape[0] * 640.0 / bgr.shape[1]))), interpolation=cv2.INTER_LINEAR)
     ref = _cv_best_face(bgr)
     faces = _our_faces(bgr)
     assert faces, "nenhum rosto"
