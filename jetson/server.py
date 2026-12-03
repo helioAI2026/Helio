@@ -228,6 +228,13 @@ class _Server(ThreadingMixIn, HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
+    def handle_error(self, request, client_address):
+        # navegador que fecha a conexão não é erro: não suja o terminal com traceback
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            return
+        HTTPServer.handle_error(self, request, client_address)
+
 
 def make_server(pipeline, host="0.0.0.0", port=8080, vitals=True):
     """-> (httpd, hub). vitals=False desliga o tegrastats (testes)."""

@@ -133,6 +133,17 @@ def test_new_subscriber_gets_history(server):
     assert [d["id"] for k, d in events if k == "result"][:2] == [1, 2]
 
 
+def test_client_reset_prints_no_traceback(server, capfd):
+    import socket
+    import struct
+
+    s = socket.create_connection(("127.0.0.1", server))
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))   # close -> RST
+    s.close()
+    time.sleep(0.3)
+    assert "Traceback" not in capfd.readouterr().err
+
+
 def test_log_lines_are_ascii_and_shaped(server, capsys):
     post_image(server, jpeg_bytes())
     post_image(server, b"junk")
