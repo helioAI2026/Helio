@@ -133,6 +133,20 @@ def test_new_subscriber_gets_history(server):
     assert [d["id"] for k, d in events if k == "result"][:2] == [1, 2]
 
 
+def test_send_sh_posts_file_with_its_name(server, tmp_path):
+    import os
+    import subprocess
+
+    photo = tmp_path / "foto 1.jpg"
+    photo.write_bytes(jpeg_bytes())
+    env = dict(os.environ, JETSON_URL="http://127.0.0.1:%d" % server)
+    out = subprocess.run(["jetson/send.sh", str(photo)], env=env, capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    res = json.loads(out.stdout)
+    assert res["filename"] == "foto 1.jpg"
+    assert res["verdict"] == "NO_FACE"
+
+
 def test_client_reset_prints_no_traceback(server, capfd):
     import socket
     import struct

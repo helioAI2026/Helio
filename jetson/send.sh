@@ -9,6 +9,6 @@ case "$(echo "$1" | tr '[:upper:]' '[:lower:]')" in
   *.png) TYPE=image/png ;;
   *) TYPE=image/jpeg ;;
 esac
-NAME=$(basename "$1" | LC_ALL=C tr -c '[:print:]' '_')
+NAME=$(printf '%s' "$(basename "$1")" | LC_ALL=C tr -c '[:print:]' '_')
 curl -sS --fail-with-body --max-time 30 --data-binary @"$1" \
   -H "Content-Type: $TYPE" -H "X-Filename: $NAME" "$URL/infer" | python3 -m json.tool

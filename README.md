@@ -143,7 +143,7 @@ sinais vitais da placa e o terminal do servidor ao vivo. Instalação e roteiro 
 
 ```bash
 jetson/deploy.sh                              # uma vez
-ssh matt@192.168.55.1 'cd helio-jetson && python3 server.py'
+jetson/start.sh                               # acerta o relógio e inicia o servidor na Jetson
 open http://192.168.55.1:8080 && jetson/send.sh foto.jpg
 ```
 

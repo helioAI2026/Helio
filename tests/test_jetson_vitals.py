@@ -23,5 +23,15 @@ def test_parse_tegrastats_with_offline_cores():
     assert v["temp_c"] == 30
 
 
+def test_parse_tegrastats_line_from_helio_jetson_5w():
+    # real line from helio-jetson (eMMC module, 5W): no POM_* power rails, two cores off
+    line = ("RAM 1409/3964MB (lfb 456x4MB) SWAP 0/1982MB (cached 0MB) CPU [2%@102,2%@102,off,off] EMC_FREQ 0% "
+            "GR3D_FREQ 0% PLL@35C CPU@36.5C PMIC@50C GPU@37C AO@46.5C thermal@36.75C")
+    v = parse_tegrastats(line)
+    assert v["ram_used_mb"] == 1409 and v["cpu_pct"] == 2 and v["gpu_pct"] == 0
+    assert v["temp_c"] == pytest.approx(46.5)
+    assert v["power_mw"] is None
+
+
 def test_parse_tegrastats_garbage_returns_none():
     assert parse_tegrastats("hello") is None

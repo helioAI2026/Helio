@@ -30,9 +30,11 @@ faça login em `screen /dev/cu.usbmodem* 115200`, saia do `screen` (Ctrl-A K) e 
 ## Na apresentação
 
 ```bash
-ssh matt@192.168.55.1
-cd ~/helio-jetson && python3 server.py      # terminal mostra o log cru
+jetson/start.sh     # acerta o relógio da Jetson pelo do Mac e inicia o servidor (pede a senha do sudo)
 ```
+
+O terminal mostra o log cru; Ctrl-C encerra. (À mão: `ssh matt@192.168.55.1`, depois
+`cd ~/helio-jetson && python3 server.py`; sem acertar o relógio, os horários do log ficam errados.)
 
 No Mac, abra **http://192.168.55.1:8080** (tela cheia: ⌃⌘F) e envie fotos:
 

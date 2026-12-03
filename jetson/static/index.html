@@ -137,7 +137,7 @@
       <div class="vital"><div class="k">CPU</div><div class="v" id="v-cpu">–</div><div class="bar"><i id="b-cpu"></i></div></div>
       <div class="vital"><div class="k">Memória</div><div class="v" id="v-ram">–</div><div class="bar"><i id="b-ram"></i></div></div>
       <div class="vital"><div class="k">Temp.</div><div class="v" id="v-temp">–</div><div class="bar"><i id="b-temp"></i></div></div>
-      <div class="vital"><div class="k">Energia</div><div class="v" id="v-pow">–</div><div class="bar"><i id="b-pow"></i></div></div>
+      <div class="vital" id="t-pow" hidden><div class="k">Energia</div><div class="v" id="v-pow">–</div><div class="bar"><i id="b-pow"></i></div></div>
     </div>
     <div class="status" id="status"><span class="dot"></span><span id="status-t">offline</span></div>
     <button class="send" id="send">Enviar foto</button>
@@ -232,7 +232,8 @@
 
     var vd = $("verdict");
     vd.className = "verdict " + v.cls;
-    vd.innerHTML = esc(v.text) + '<small>' + esc(r.received_at.replace("T", " ")) +
+    // só a hora: sem internet nem bateria de relógio, a data da Jetson pode estar errada
+    vd.innerHTML = esc(v.text) + '<small>' + esc(r.received_at.split("T")[1] || r.received_at) +
       (r.face ? " · rosto " + Math.round(r.face.score * 100) + "%" : "") + "</small>";
     $("pval").textContent = fmtP(r.p_closed);
     $("pval").className = "pval " + v.cls;
@@ -318,6 +319,7 @@
     $("v-ram").textContent = (v.ram_used_mb / 1024).toFixed(1).replace(".", ",") + "/" + Math.round(v.ram_total_mb / 1024) + " GB";
     bar("b-ram", 100 * v.ram_used_mb / v.ram_total_mb);
     if (v.temp_c != null) { $("v-temp").textContent = v.temp_c.toFixed(1).replace(".", ",") + " °C"; bar("b-temp", v.temp_c); }
+    $("t-pow").hidden = v.power_mw == null;   // nem toda Jetson expõe os sensores de potência
     if (v.power_mw != null) { $("v-pow").textContent = (v.power_mw / 1000).toFixed(1).replace(".", ",") + " W"; bar("b-pow", v.power_mw / 100); }
   }
 
