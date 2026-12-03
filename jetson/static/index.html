@@ -1,3 +1,391 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Helio · Jetson</title></head>
-<body><p>Helio · Jetson (página em construção)</p></body></html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helio · Jetson Nano ao vivo</title>
+<style>
+  :root {
+    --bg: #0a0e13; --panel: #11171f; --panel2: #161e28; --line: #223042;
+    --text: #e8eef5; --muted: #8a9bb0; --dim: #5b6b7e;
+    --open: #3ecf6e; --closed: #ff5c5c; --none: #9aa7b6; --accent: #39d0c4; --warn: #f0b429;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 70% -10%, #13202d 0%, var(--bg) 60%);
+    color: var(--text); font-family: var(--sans); overflow: hidden;
+    display: grid; grid-template-rows: auto 1fr minmax(190px, 30vh); gap: 14px; padding: 14px 18px 18px;
+  }
+
+  /* ---------- cabeçalho com sinais vitais ---------- */
+  header { display: flex; align-items: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .chip-icon { width: 40px; height: 40px; border-radius: 9px; background: linear-gradient(135deg, #1d3b3a, #0f2423);
+    border: 1px solid #2c5a57; display: grid; place-items: center; flex: none; }
+  .chip-icon svg { width: 24px; height: 24px; }
+  .brand h1 { font-size: 22px; margin: 0; letter-spacing: .2px; white-space: nowrap; }
+  .brand .sub { color: var(--muted); font-size: 13px; font-family: var(--mono); white-space: nowrap; }
+  .vitals { margin-left: auto; display: flex; gap: 10px; }
+  .vital { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px 8px; min-width: 104px; }
+  .vital .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+  .vital .v { font-family: var(--mono); font-size: 19px; font-weight: 600; margin-top: 1px; }
+  .vital .bar { height: 4px; background: #1c2633; border-radius: 3px; margin-top: 5px; overflow: hidden; }
+  .vital .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .6s ease; }
+  .vital svg { display: block; margin-top: 4px; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+  .live .dot { background: var(--open); box-shadow: 0 0 0 0 rgba(62,207,110,.6); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(62,207,110,0); } 100% { box-shadow: 0 0 0 0 rgba(62,207,110,0); } }
+
+  /* ---------- área principal ---------- */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-height: 0; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, 1fr); gap: 0; overflow: hidden; position: relative; }
+  .photo { position: relative; background: #070a0e; display: grid; place-items: center; min-height: 0; overflow: hidden; }
+  .photo img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .photo .idle { text-align: center; color: var(--muted); padding: 30px; }
+  .photo .idle b { display: block; color: var(--text); font-size: 26px; margin-bottom: 10px; }
+  .photo .idle code { font-family: var(--mono); background: #0f1620; border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; color: var(--accent); }
+  .tag { position: absolute; left: 12px; top: 12px; font-family: var(--mono); font-size: 13px; background: rgba(10,14,19,.78);
+    border: 1px solid var(--line); padding: 4px 9px; border-radius: 7px; color: var(--muted); }
+  .info { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; overflow: auto; border-left: 1px solid var(--line); }
+  .verdict { font-size: clamp(30px, 3.4vw, 50px); font-weight: 800; letter-spacing: .5px; line-height: 1.05; }
+  .verdict small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 8px; font-family: var(--mono); }
+  .v-open { color: var(--open); } .v-closed { color: var(--closed); } .v-none { color: var(--none); }
+  .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .9px; margin-bottom: 8px; }
+  .gauge { position: relative; height: 22px; border-radius: 11px; background: linear-gradient(90deg, rgba(62,207,110,.16), rgba(255,92,92,.16)); border: 1px solid var(--line); overflow: hidden; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 11px; transition: width .7s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .gauge .thr { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: #cfd8e3; opacity: .7; }
+  .gauge-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .pval { font-family: var(--mono); font-size: 36px; font-weight: 700; }
+  .eyes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .eye { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .eye .n { color: var(--muted); font-size: 12px; } .eye .p { font-family: var(--mono); font-size: 22px; font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .step { background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px; position: relative; }
+  .step .n { font-size: 12px; color: var(--muted); } .step .t { font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 2px; }
+  .step.run { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .step:not(:last-child)::after { content: "›"; position: absolute; right: -8px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 16px; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; font-family: var(--mono); color: var(--muted); font-size: 13px; }
+  .total b { color: var(--text); font-size: 24px; }
+  .big { margin-top: auto; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, rgba(57,208,196,.10), rgba(57,208,196,.02));
+    border: 1px solid rgba(57,208,196,.28); }
+  .big b { font-family: var(--mono); font-size: clamp(44px, 4.6vw, 72px); line-height: 1; color: var(--accent); }
+  .big .unit { font-family: var(--mono); font-size: 22px; color: var(--accent); margin-left: 6px; }
+  .big .cap { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .backend { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; padding: 4px 9px; border-radius: 6px;
+    background: rgba(57,208,196,.1); border: 1px solid rgba(57,208,196,.35); color: var(--accent); }
+
+  /* ---------- histórico ---------- */
+  .history { display: flex; flex-direction: column; overflow: hidden; }
+  .history h2, .term h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .hist-list { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+  .card { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 6px; cursor: pointer; animation: slidein .45s ease; }
+  .card:hover { border-color: #33465c; }
+  .card img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: #000; }
+  .card .l1 { font-weight: 700; font-size: 14px; } .card .l2 { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .empty { color: var(--dim); font-size: 13px; padding: 10px 8px; }
+  @keyframes slidein { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- terminal ---------- */
+  .term { display: flex; flex-direction: column; overflow: hidden; background: #070a0e; }
+  .term h2 { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-family: var(--mono); font-size: 13px; }
+  .lights { display: flex; gap: 6px; margin-right: 6px; } .lights i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+  .lines { flex: 1; overflow: auto; padding: 10px 16px 14px; font-family: var(--mono); font-size: 14px; line-height: 1.55; }
+  .ln { white-space: pre-wrap; word-break: break-word; animation: fadein .25s ease; }
+  .ln .ts { color: var(--dim); } .ln .id { color: #7aa2f7; }
+  .lv-info .tx { color: #c3cdd8; } .lv-face .tx { color: #a5b4fc; } .lv-eyes .tx { color: #7dd3fc; }
+  .lv-verdict .tx { color: var(--text); font-weight: 700; } .lv-error .tx { color: var(--closed); }
+  .lv-verdict .ok { color: var(--open); } .lv-verdict .bad { color: var(--closed); } .lv-verdict .nf { color: var(--none); }
+  .cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent); vertical-align: -2px; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } } @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ---------- envio / avisos ---------- */
+  .drop { position: fixed; inset: 0; background: rgba(8,20,22,.82); border: 3px dashed var(--accent); display: none;
+    place-items: center; font-size: 34px; font-weight: 700; color: var(--accent); z-index: 10; }
+  body.dragging .drop { display: grid; }
+  .send { font: inherit; font-size: 14px; font-weight: 600; color: #04211f; background: var(--accent); border: 0; border-radius: 9px; padding: 10px 14px; cursor: pointer; white-space: nowrap; }
+  .send:disabled { opacity: .6; cursor: progress; }
+  .banner { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: #3a1d1d; border: 1px solid #7a2d2d; color: #ffd0d0;
+    padding: 8px 14px; border-radius: 9px; font-size: 14px; display: none; z-index: 11; }
+  body.offline .banner { display: block; }
+  .toast { position: fixed; right: 18px; bottom: 18px; background: #3a1d1d; border: 1px solid #7a2d2d; color: #ffd0d0; padding: 10px 14px;
+    border-radius: 9px; font-size: 14px; opacity: 0; transition: opacity .3s; z-index: 11; }
+  .toast.show { opacity: 1; }
+  .busy::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(57,208,196,.18), transparent);
+    animation: sweep 1s linear infinite; }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="chip-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#39d0c4" stroke-width="1.6"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#39d0c4" stroke="none"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/></svg>
+      </div>
+      <div>
+        <h1>Helio · detecção de sonolência</h1>
+        <div class="sub" id="hostline">conectando à Jetson…</div>
+      </div>
+    </div>
+    <div class="vitals">
+      <div class="vital"><div class="k">GPU</div><div class="v" id="v-gpu">–</div><svg id="spark" width="100" height="16" viewBox="0 0 100 16"><polyline fill="none" stroke="#39d0c4" stroke-width="1.5" points=""/></svg></div>
+      <div class="vital"><div class="k">CPU</div><div class="v" id="v-cpu">–</div><div class="bar"><i id="b-cpu"></i></div></div>
+      <div class="vital"><div class="k">Memória</div><div class="v" id="v-ram">–</div><div class="bar"><i id="b-ram"></i></div></div>
+      <div class="vital"><div class="k">Temp.</div><div class="v" id="v-temp">–</div><div class="bar"><i id="b-temp"></i></div></div>
+      <div class="vital"><div class="k">Energia</div><div class="v" id="v-pow">–</div><div class="bar"><i id="b-pow"></i></div></div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="status-t">offline</span></div>
+    <button class="send" id="send">Enviar foto</button>
+    <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+  </header>
+
+  <main>
+    <section class="panel hero" id="hero">
+      <div class="photo" id="photo">
+        <div class="idle" id="idle"><b>Arraste uma foto para cá</b>ou envie pelo terminal: <code>jetson/send.sh foto.jpg</code></div>
+      </div>
+      <div class="info">
+        <div>
+          <div class="verdict v-none" id="verdict">Aguardando foto<small id="verdict-sub">a Jetson responde em milissegundos</small></div>
+        </div>
+        <div>
+          <div class="label">Probabilidade de olhos fechados</div>
+          <div style="display:flex; align-items:center; gap:16px">
+            <div class="pval" id="pval">–</div>
+            <div style="flex:1">
+              <div class="gauge"><i id="gauge"></i><span class="thr" title="limiar 0,5"></span></div>
+              <div class="gauge-row"><span>aberto</span><span>limiar 0,5</span><span>fechado</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="eyes">
+          <div class="eye"><div class="n">Olho direito</div><div class="p" id="p-right">–</div></div>
+          <div class="eye"><div class="n">Olho esquerdo</div><div class="p" id="p-left">–</div></div>
+        </div>
+        <div>
+          <div class="label">Na Jetson, passo a passo</div>
+          <div class="flow">
+            <div class="step" id="s-decode"><div class="n">decodificar</div><div class="t">–</div></div>
+            <div class="step" id="s-face"><div class="n">rosto · YuNet</div><div class="t">–</div></div>
+            <div class="step" id="s-eyes"><div class="n">olhos · CNN</div><div class="t">–</div></div>
+            <div class="step" id="s-total"><div class="n">total</div><div class="t">–</div></div>
+          </div>
+        </div>
+        <div class="big">
+          <div><b id="big-ms">–</b><span class="unit">ms</span></div>
+          <div class="cap">processamento completo da foto, do rosto ao veredito</div>
+        </div>
+        <div class="total"><span class="backend" id="backend">backend –</span><span>requisição <b id="rid">–</b></span></div>
+      </div>
+    </section>
+
+    <aside class="panel history">
+      <h2>Histórico</h2>
+      <div class="hist-list" id="hist"><div class="empty">nenhuma foto ainda</div></div>
+    </aside>
+  </main>
+
+  <section class="panel term">
+    <h2><span class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span><span id="prompt">matt@helio-jetson: ~/helio-jetson$ python3 server.py</span></h2>
+    <div class="lines" id="lines"></div>
+  </section>
+
+  <div class="drop">Solte a foto para enviar à Jetson</div>
+  <div class="banner">Desconectado da Jetson — reconectando…</div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var HISTORY_MAX = 12, LINES_MAX = 300, SPARK_N = 40;
+  var results = {}, histIds = [], spark = [];
+  var VERDICT = {
+    OPEN: { text: "OLHOS ABERTOS", cls: "v-open", short: "abertos" },
+    CLOSED: { text: "OLHOS FECHADOS", cls: "v-closed", short: "fechados" },
+    NO_FACE: { text: "NENHUM ROSTO", cls: "v-none", short: "sem rosto" }
+  };
+  var fmtP = function (p) { return p == null ? "–" : p.toFixed(2).replace(".", ","); };
+  var fmtMs = function (ms) { return ms == null ? "–" : (ms < 10 ? ms.toFixed(1) : Math.round(ms)).toString().replace(".", ",") + " ms"; };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+
+  // ---------- resultado principal ----------
+  function showResult(r, animate) {
+    var v = VERDICT[r.verdict] || VERDICT.NO_FACE;
+    var img = new Image();
+    img.alt = "foto anotada #" + r.id;
+    img.onload = function () {
+      var photo = $("photo");
+      photo.innerHTML = "";
+      photo.appendChild(img);
+      var tag = document.createElement("div");
+      tag.className = "tag";
+      tag.textContent = "#" + r.id + " · " + r.filename + " · " + r.image.w + "×" + r.image.h;
+      photo.appendChild(tag);
+    };
+    img.src = r.annotated_url;
+
+    var vd = $("verdict");
+    vd.className = "verdict " + v.cls;
+    vd.innerHTML = esc(v.text) + '<small>' + esc(r.received_at.replace("T", " ")) +
+      (r.face ? " · rosto " + Math.round(r.face.score * 100) + "%" : "") + "</small>";
+    $("pval").textContent = fmtP(r.p_closed);
+    $("pval").className = "pval " + v.cls;
+    var g = $("gauge");
+    g.style.width = r.p_closed == null ? "0" : Math.max(3, r.p_closed * 100) + "%";
+    g.style.background = r.p_closed == null ? "var(--none)" : (r.p_closed > 0.5 ? "var(--closed)" : "var(--open)");
+    $("p-right").textContent = r.eyes.right ? fmtP(r.eyes.right.p) : "fora do quadro";
+    $("p-left").textContent = r.eyes.left ? fmtP(r.eyes.left.p) : "fora do quadro";
+    if (!r.face) { $("p-right").textContent = "–"; $("p-left").textContent = "–"; }
+
+    var t = r.timings_ms, steps = [["s-decode", t.decode], ["s-face", t.face], ["s-eyes", r.face ? t.eyes : null], ["s-total", t.total]];
+    steps.forEach(function (s, i) {
+      var el = $(s[0]);
+      el.querySelector(".t").textContent = fmtMs(s[1]);
+      if (animate) {
+        el.classList.remove("run");
+        setTimeout(function () { el.classList.add("run"); setTimeout(function () { el.classList.remove("run"); }, 380); }, i * 220);
+      }
+    });
+    $("big-ms").textContent = (t.total < 10 ? t.total.toFixed(1) : Math.round(t.total)).toString().replace(".", ",");
+    $("backend").textContent = r.backend;
+    $("rid").textContent = "#" + r.id;
+  }
+
+  function addHistory(r) {
+    if (results[r.id]) return;
+    results[r.id] = r;
+    histIds.unshift(r.id);
+    var list = $("hist");
+    var empty = list.querySelector(".empty");
+    if (empty) empty.remove();
+    var v = VERDICT[r.verdict] || VERDICT.NO_FACE;
+    var card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = r.id;
+    card.innerHTML = '<img src="' + esc(r.annotated_url) + '" alt="">' +
+      '<div><div class="l1 ' + v.cls + '">#' + r.id + " · " + esc(v.short) + "</div>" +
+      '<div class="l2">' + (r.p_closed == null ? "p –" : "p " + fmtP(r.p_closed)) + " · " + fmtMs(r.timings_ms.total) + "</div></div>";
+    card.onclick = function () { showResult(results[r.id], false); };
+    list.insertBefore(card, list.firstChild);
+    while (histIds.length > HISTORY_MAX) {
+      var old = histIds.pop();
+      delete results[old];
+      var el = list.querySelector('[data-id="' + old + '"]');
+      if (el) el.remove();
+    }
+  }
+
+  // ---------- terminal ----------
+  function addLine(l) {
+    var box = $("lines");
+    var stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    var cur = box.querySelector(".cursor");
+    if (cur) cur.remove();
+    var div = document.createElement("div");
+    div.className = "ln lv-" + l.level;
+    var text = esc(l.text).replace(/^(#\d+)/, '<span class="id">$1</span>');
+    if (l.level === "verdict") {
+      text = text.replace(/-&gt; (OPEN|CLOSED|NO_FACE)/, function (_, w) {
+        return '-&gt; <span class="' + ({ OPEN: "ok", CLOSED: "bad", NO_FACE: "nf" })[w] + '">' + w + "</span>";
+      });
+    }
+    div.innerHTML = '<span class="ts">[' + esc(l.t) + ']</span> <span class="tx">' + text + "</span>";
+    box.appendChild(div);
+    var c = document.createElement("span");
+    c.className = "cursor";
+    box.appendChild(c);
+    while (box.querySelectorAll(".ln").length > LINES_MAX) box.querySelector(".ln").remove();
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+
+  // ---------- sinais vitais ----------
+  function bar(id, pct) { $(id).style.width = Math.max(0, Math.min(100, pct)) + "%"; }
+  function showVitals(v) {
+    if (v.gpu_pct != null) {
+      $("v-gpu").textContent = v.gpu_pct + "%";
+      spark.push(v.gpu_pct);
+      if (spark.length > SPARK_N) spark.shift();
+      var pts = spark.map(function (p, i) { return (i * 100 / (SPARK_N - 1)).toFixed(1) + "," + (15 - p * 14 / 100).toFixed(1); });
+      $("spark").querySelector("polyline").setAttribute("points", pts.join(" "));
+    }
+    if (v.cpu_pct != null) { $("v-cpu").textContent = Math.round(v.cpu_pct) + "%"; bar("b-cpu", v.cpu_pct); }
+    $("v-ram").textContent = (v.ram_used_mb / 1024).toFixed(1).replace(".", ",") + "/" + Math.round(v.ram_total_mb / 1024) + " GB";
+    bar("b-ram", 100 * v.ram_used_mb / v.ram_total_mb);
+    if (v.temp_c != null) { $("v-temp").textContent = v.temp_c.toFixed(1).replace(".", ",") + " °C"; bar("b-temp", v.temp_c); }
+    if (v.power_mw != null) { $("v-pow").textContent = (v.power_mw / 1000).toFixed(1).replace(".", ",") + " W"; bar("b-pow", v.power_mw / 100); }
+  }
+
+  // ---------- conexão ao vivo ----------
+  var es;
+  function connect() {
+    es = new EventSource("/events");
+    es.addEventListener("hello", function (e) {
+      var info = JSON.parse(e.data);
+      document.body.classList.remove("offline");
+      $("status").classList.add("live");
+      $("status-t").textContent = "ao vivo";
+      $("hostline").textContent = [info.host, info.device, info.power_mode, info.backend].filter(Boolean).join(" · ");
+      $("prompt").textContent = "matt@" + info.host + ": ~/helio-jetson$ python3 server.py";
+      $("lines").innerHTML = "";        // o servidor reenvia o histórico a cada conexão
+      $("hist").innerHTML = '<div class="empty">nenhuma foto ainda</div>';
+      results = {}; histIds = [];
+    });
+    var latest = null, replaying = true;
+    es.addEventListener("result", function (e) {
+      var r = JSON.parse(e.data);
+      addHistory(r);
+      latest = r;
+      clearTimeout(es._t);
+      es._t = setTimeout(function () { replaying = false; }, 300);
+      showResult(r, !replaying);
+      $("hero").classList.remove("busy");
+    });
+    es.addEventListener("log", function (e) { addLine(JSON.parse(e.data)); });
+    es.addEventListener("vitals", function (e) { showVitals(JSON.parse(e.data)); });
+    es.onerror = function () {
+      document.body.classList.add("offline");
+      $("status").classList.remove("live");
+      $("status-t").textContent = "offline";
+    };
+  }
+  connect();
+
+  // ---------- envio ----------
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove("show"); }, 4000);
+  }
+  function upload(file) {
+    if (!file) return;
+    $("send").disabled = true;
+    $("hero").classList.add("busy");
+    var name = file.name.replace(/[^\x20-\x7e]/g, "_");
+    fetch("/infer", { method: "POST", body: file, headers: { "Content-Type": file.type || "image/jpeg", "X-Filename": name } })
+      .then(function (resp) { return resp.json().then(function (j) { return [resp.status, j]; }); })
+      .then(function (res) { if (res[0] !== 200) { toast("Erro: " + (res[1].error || res[0])); $("hero").classList.remove("busy"); } })
+      .catch(function () { toast("Falha ao enviar — a Jetson está conectada?"); $("hero").classList.remove("busy"); })
+      .then(function () { $("send").disabled = false; });
+  }
+  $("send").onclick = function () { $("file").click(); };
+  $("file").onchange = function () { upload(this.files[0]); this.value = ""; };
+  var depth = 0;
+  window.addEventListener("dragenter", function (e) { e.preventDefault(); depth++; document.body.classList.add("dragging"); });
+  window.addEventListener("dragleave", function () { if (--depth <= 0) { depth = 0; document.body.classList.remove("dragging"); } });
+  window.addEventListener("dragover", function (e) { e.preventDefault(); });
+  window.addEventListener("drop", function (e) {
+    e.preventDefault(); depth = 0; document.body.classList.remove("dragging");
+    upload(e.dataTransfer.files[0]);
+  });
+})();
+</script>
+</body>
+</html>
