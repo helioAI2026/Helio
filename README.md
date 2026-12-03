@@ -134,6 +134,19 @@ uv run python -m eyestate.evaluate --onnx ../model/eye_state.onnx --checkpoint c
 Metas: ≥ 95% de acurácia nas pessoas de teste do MRL, ≥ 90% no clipe da webcam, modelo < 1 MB,
 ONNX opset 13 (convertível para TensorRT no Jetson Nano).
 
+### Demonstração ao vivo na Jetson Nano (`jetson/`)
+
+Servidor que roda na Jetson: recebe uma foto, roda YuNet + `eye_state` na GPU (TensorRT FP16) e
+devolve o veredito; a própria Jetson serve uma página que mostra o resultado, os tempos, os
+sinais vitais da placa e o terminal do servidor ao vivo. Instalação e roteiro da apresentação em
+[`jetson/README.md`](jetson/README.md).
+
+```bash
+jetson/deploy.sh                              # uma vez
+ssh matt@192.168.55.1 'cd helio-jetson && python3 server.py'
+open http://192.168.55.1:8080 && jetson/send.sh foto.jpg
+```
+
 ### Benchmark na Jetson Nano (`scripts/bench_jetson.py`)
 
 Script independente (só `numpy`, `opencv`, `onnxruntime`; compatível com Python 3.6) que roda o
