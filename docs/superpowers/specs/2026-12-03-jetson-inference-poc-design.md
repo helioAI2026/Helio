@@ -1,7 +1,7 @@
 # Jetson inference PoC with live visualization — design
 
 Date: 2026-12-03
-Status: draft, awaiting approval
+Status: approved by the user (2026-12-03)
 
 ## Intent and why
 
@@ -154,9 +154,9 @@ jetson/send.sh ~/Desktop/driver.jpg
     `feature_version=(3, 6)`).
 - On the Jetson: TensorRT outputs vs. the Mac's ONNX Runtime outputs on the same photo
   (`p_closed` within 0.02 for FP16), and the README benchmark row gets filled with real latency.
-- Test photos: the user's own photos; for the automated tests, frames built from the user's
-  existing recordings if available, otherwise a public-domain face photo committed under
-  `tests/data/` (builder's call, must be license-clean).
+- Test photos (decided by the user): captured from the Mac's webcam with a small script,
+  `jetson/snap.py` (eyes open / eyes closed, a few each), saved to `jetson/samples/` and
+  **not committed** (they are photos of the user). Tests that need them skip when absent.
 
 ## Success criteria
 
@@ -169,7 +169,7 @@ jetson/send.sh ~/Desktop/driver.jpg
 
 ## Decided
 
-- By the user: approach A; single files (not a stream); the visualization is the Jetson's
+- By the user: approach A; test photos taken with the Mac webcam; single files (not a stream); the visualization is the Jetson's
   terminal output made beautiful.
 - Claude's calls (overridable): input is a whole photo (full chain, not eye crops); TensorRT FP16
   engines; port 8080; Server-Sent Events for live updates; page in Portuguese; code in
