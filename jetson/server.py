@@ -88,6 +88,9 @@ class _App(object):
         except BadImage as e:
             self.log("error", "#%d error: %s (400)" % (rid, e))
             return 400, {"error": str(e), "id": rid}
+        except Exception as e:  # GPU/CUDA, OpenCV...: responde e segue de pé, sem traceback no terminal
+            self.log("error", "#%d error: erro interno: %s (500)" % (rid, e))
+            return 500, {"error": "erro interno: %s" % e, "id": rid}
         ok, jpg = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 85])
         self.annotated[rid] = jpg.tobytes()
         while len(self.annotated) > KEEP_ANNOTATED:

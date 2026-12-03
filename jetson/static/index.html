@@ -215,11 +215,14 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
   // ---------- resultado principal ----------
+  var shownId = null;   // requisição exibida no painel: fotos que terminam de carregar depois são ignoradas
   function showResult(r, animate) {
     var v = VERDICT[r.verdict] || VERDICT.NO_FACE;
+    shownId = r.id;
     var img = new Image();
     img.alt = "foto anotada #" + r.id;
     img.onload = function () {
+      if (shownId !== r.id) return;
       var photo = $("photo");
       photo.innerHTML = "";
       photo.appendChild(img);

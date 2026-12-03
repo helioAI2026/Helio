@@ -42,6 +42,20 @@ def eye_runner_with_logit(logit):
     return FakeRunner(lambda x: {"logit": np.full((x.shape[0], 1), logit, np.float32)})
 
 
+def exif_rotated_jpeg(bgr_upright):
+    """JPEG as a phone stores a portrait shot: pixels rotated 90° CCW plus EXIF Orientation=6."""
+    import struct
+
+    ok, buf = cv2.imencode(".jpg", cv2.rotate(bgr_upright, cv2.ROTATE_90_COUNTERCLOCKWISE))
+    assert ok
+    tiff = (b"MM\x00\x2a\x00\x00\x00\x08" + b"\x00\x01" +
+            b"\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00" + b"\x00\x00\x00\x00")
+    payload = b"Exif\x00\x00" + tiff
+    app1 = b"\xff\xe1" + struct.pack(">H", len(payload) + 2) + payload
+    data = buf.tobytes()
+    return data[:2] + app1 + data[2:]
+
+
 def jpeg_bytes(h=480, w=640, value=0):
     ok, buf = cv2.imencode(".jpg", np.full((h, w, 3), value, np.uint8))
     assert ok

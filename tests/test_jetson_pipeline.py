@@ -48,6 +48,16 @@ def test_closed_samples_mostly_closed():
         assert files and hits >= 2 * len(files) / 3.0, (label, hits, len(files))
 
 
+@needs_samples
+def test_exif_rotated_phone_photo_is_upright():
+    from tests.jetson_fakes import exif_rotated_jpeg
+
+    upright = cv2.imread(SAMPLES[0])
+    res, _ = ort_pipeline().process(exif_rotated_jpeg(upright))
+    assert res["image"] == {"w": upright.shape[1], "h": upright.shape[0]}
+    assert res["face"] is not None and res["verdict"] != "NO_FACE"
+
+
 def test_no_face_gives_no_face_verdict():
     res, annotated = ort_pipeline().process(jpeg_bytes())
     assert res["verdict"] == "NO_FACE"

@@ -147,6 +147,34 @@ def test_send_sh_posts_file_with_its_name(server, tmp_path):
     assert res["verdict"] == "NO_FACE"
 
 
+def test_unexpected_pipeline_error_returns_500_without_traceback(capfd):
+    from tests.jetson_fakes import FakeRunner
+
+    calls = {"n": 0}
+
+    def flaky(_):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("execute_v2 falhou")
+        return OrtRunner(YUNET).run({"input": _})
+
+    pipeline = Pipeline(FakeRunner(flaky), OrtRunner(EYE), "fake")
+    httpd, _ = make_server(pipeline, host="127.0.0.1", port=0, vitals=False)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        port = httpd.server_address[1]
+        status, res = post_image(port, jpeg_bytes())
+        assert status == 500 and "execute_v2" in res["error"]
+        status, res = post_image(port, jpeg_bytes())
+        assert status == 200 and res["verdict"] == "NO_FACE"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    captured = capfd.readouterr()
+    assert "Traceback" not in captured.err
+    assert "error: erro interno: execute_v2 falhou (500)" in captured.out
+
+
 def test_client_reset_prints_no_traceback(server, capfd):
     import socket
     import struct

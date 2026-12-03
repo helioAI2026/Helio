@@ -9,7 +9,7 @@ JETSON=${JETSON:-matt@192.168.55.1}
 DEST=helio-jetson
 echo "== copiando para $JETSON:~/$DEST"
 ssh "$JETSON" "mkdir -p $DEST/model $DEST/samples"
-rsync -a ${RSYNC_OPTS:-} --exclude samples --exclude snap.py --exclude serial_upload.py--exclude __pycache__ --exclude model jetson/ "$JETSON:$DEST/"
+rsync -a ${RSYNC_OPTS:-} --exclude samples --exclude snap.py --exclude serial_upload.py --exclude __pycache__ --exclude model jetson/ "$JETSON:$DEST/"
 rsync -aL ${RSYNC_OPTS:-} model/face_detection_yunet_2023mar.onnx model/eye_state.onnx "$JETSON:$DEST/model/"
 if ls jetson/samples/*.jpg >/dev/null 2>&1; then
   rsync -a ${RSYNC_OPTS:-} jetson/samples/ "$JETSON:$DEST/samples/"
