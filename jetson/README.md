@@ -21,6 +21,12 @@ jetson/deploy.sh          # copia jetson/ e os modelos, checa o Python 3.6 e ger
 
 `JETSON=usuario@ip jetson/deploy.sh` usa outro endereço (ex.: pela rede).
 
+Se a rede USB cair no meio da cópia (acontece com fonte fraca: o `rsync` trava ou dá
+"Broken pipe"), copie os arquivos grandes pelo console serial, que continua de pé:
+faça login em `screen /dev/cu.usbmodem* 115200`, saia do `screen` (Ctrl-A K) e rode
+`python3 jetson/serial_upload.py /dev/cu.usbmodem… model/eye_state.onnx /home/matt/helio-jetson/model/eye_state.onnx`
+(o mesmo para `face_detection_yunet_2023mar.onnx`); depois `ssh matt@192.168.55.1 'bash helio-jetson/build_engines.sh'`.
+
 ## Na apresentação
 
 ```bash
